@@ -1,0 +1,10 @@
+{
+  "_fixtureMetadata": {
+    "endpoint": "https://api.openaq.org/v3/locations?coordinates=26.91962,75.78781&radius=25000&limit=10",
+    "httpStatus": 401,
+    "fetchedAt": "2026-11-26T15:52:38.390Z"
+  },
+  "response": {
+    "message": "Unauthorized. A valid API key must be provided in the X-API-Key header."
+  }
+}

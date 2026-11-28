@@ -1,0 +1,10 @@
+{
+  "name": "URBAN AIR — Urban Air Quality Assistant",
+  "description": "Cinematic 3D environmental intelligence platform for modelled air quality, physical monitoring station telemetry, forecasts, and grounded air-quality guidance.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

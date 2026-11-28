@@ -1,0 +1,24 @@
+{
+  "results": [
+    {
+      "id": 1254832,
+      "name": "Tawang Town",
+      "latitude": 27.57417,
+      "longitude": 91.795,
+      "elevation": 2304,
+      "feature_code": "PPL",
+      "country_code": "IN",
+      "admin1_id": 1278341,
+      "admin2_id": 9748034,
+      "admin3_id": 12685723,
+      "timezone": "Asia/Kolkata",
+      "population": 11202,
+      "country_id": 1269750,
+      "country": "India",
+      "admin1": "Arunachal Pradesh",
+      "admin2": "Tawang",
+      "admin3": "Lhou Circle"
+    }
+  ],
+  "generationtime_ms": 0.1373291
+}

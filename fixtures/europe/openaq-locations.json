@@ -1,0 +1,11 @@
+{
+  "_fixtureMetadata": {
+    "note": "Sanitized response from OpenAQ v3. API key header omitted. A 401 status indicates OPENAQ_API_KEY is not configured in this environment, not absence of physical stations.",
+    "endpoint": "https://api.openaq.org/v3/locations?coordinates=52.52437,13.41053&radius=25000&limit=10",
+    "httpStatus": 401,
+    "fetchedAt": "2026-11-26T15:29:11.835Z"
+  },
+  "response": {
+    "message": "Unauthorized. A valid API key must be provided in the X-API-Key header."
+  }
+}

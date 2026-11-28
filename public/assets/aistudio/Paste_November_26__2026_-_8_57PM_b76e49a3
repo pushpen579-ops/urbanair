@@ -1,0 +1,1858 @@
+URBAN AIR — URBAN AIR QUALITY ASSISTANT
+
+CINEMATIC 3D ENVIRONMENTAL INTELLIGENCE PLATFORM
+
+PRODUCTION-ORIENTED FULL-STACK DEVELOPMENT SPECIFICATION
+
+1. ROLE & EXECUTION IDENTITY
+
+Act as a Principal Software Architect, Senior Full-Stack Engineer, Creative Director, Senior UI/UX Designer, React Engineer, TypeScript Specialist, Three.js Developer, Environmental Data Engineer, and Security Specialist.
+
+Your mission is to design and develop a complete web application called:
+
+URBAN AIR — URBAN AIR QUALITY ASSISTANT
+
+The application enables users to:
+
+Monitor urban air quality.
+
+Explore nearby physical monitoring stations where available.
+
+Understand modelled air-quality conditions.
+
+Explore pollution patterns geographically.
+
+View air-quality forecasts.
+
+Analyze environmental trends.
+
+Receive AI-powered air-quality explanations.
+
+Access general pollution-related precautions.
+
+This is not a static landing page or a decorative dashboard.
+
+Build a complete, functional, responsive environmental intelligence platform.
+
+Priority order
+
+Data accuracy and scientific integrity.
+
+Security and privacy.
+
+Functional correctness.
+
+Accessibility.
+
+Performance.
+
+Visual quality and animation.
+
+If a visual requirement conflicts with scientific accuracy, security, accessibility, or performance, prioritize correctness and explain the alternative.
+
+2. NON-NEGOTIABLE RULES
+
+Never fabricate live environmental data.
+
+Never represent modelled estimates as physical sensor measurements.
+
+Never invent monitoring stations, coordinates, or measurements.
+
+Never silently fall back to demonstration data.
+
+Never expose private API credentials in frontend code.
+
+Never calculate station AQI in version 1.
+
+Never calculate model AQI independently when the provider supplies the required AQI field.
+
+Never display unsupported forecast intervals or horizons.
+
+Never claim a feature works unless it has been implemented and tested.
+
+Never replace existing functionality with decorative mockups.
+
+Never move to the next development phase without user approval.
+
+2.1 Independent data fields
+
+Data provenance, request status, and freshness must be independent fields.
+
+Provenance
+
+Use exactly these provenance values:
+
+station
+
+model_historical
+
+model_current
+
+model_forecast
+
+weather_model
+
+demo
+
+Status
+
+Use exactly these request status values:
+
+loading
+
+success
+
+empty
+
+error
+
+offline
+
+Freshness
+
+Use exactly these freshness values:
+
+fresh
+
+cached
+
+stale
+
+Do not combine these fields into one status.
+
+For example:
+
+provenance: model_current
+
+status: success
+
+freshness: fresh
+
+A cached response must preserve its original source timestamp and display its cache age.
+
+A recently retrieved model estimate must never be described as a physical live measurement.
+
+2.2 Credential rules
+
+The only credentials permitted in frontend code are explicitly public, domain-restricted map-tile access tokens, and only when the provider documents that browser exposure is supported.
+
+Requirements:
+
+Use a clearly named public environment variable.
+
+Restrict tokens to authorized production and development domains.
+
+Document the exposure and restriction.
+
+Never use a private map-service secret as a public token.
+
+All OpenAQ API keys, AI credentials, Supabase service-role keys, and other private credentials must remain server-side.
+
+Provide .env.example containing placeholders only.
+
+3. DATA SOURCES & BACKEND ARCHITECTURE
+
+3.1 Open-Meteo Air Quality API
+
+Primary source:
+
+https://open-meteo.com/en/docs/air-quality-api
+
+Use actual provider data for:
+
+PM2.5.
+
+PM10.
+
+Carbon monoxide.
+
+Nitrogen dioxide.
+
+Sulphur dioxide.
+
+Ozone.
+
+US AQI.
+
+European AQI.
+
+Historical model data.
+
+Current model data.
+
+Forecast data.
+
+Request only the required variables.
+
+Use provider-supplied us_aqi and european_aqi fields for model AQI.
+
+Do not independently calculate model AQI in version 1.
+
+3.2 Open-Meteo Weather API
+
+Documentation:
+
+https://open-meteo.com/en/docs
+
+Use the separate Weather Forecast API for:
+
+Temperature.
+
+Relative humidity.
+
+Wind speed.
+
+Weather conditions.
+
+Keep weather and air-quality timestamps and provenance separate.
+
+Use weather_model as the provenance for these values.
+
+3.3 Open-Meteo Geocoding API
+
+Use:
+
+https://open-meteo.com/en/docs/geocoding-api
+
+Implement:
+
+City search.
+
+Country identification.
+
+Latitude and longitude retrieval.
+
+Time-zone identification.
+
+Search result selection.
+
+Validate search input.
+
+Do not assume city names are unique.
+
+Do not use coordinates from invented locations.
+
+3.4 CAMS domain selection and spatial resolution
+
+The Air Quality API supports the following domains parameter:
+
+cams_europe
+
+cams_global
+
+auto
+
+For reproducible data collection, explicitly select the appropriate domain instead of silently relying on automatic selection.
+
+Determine the domain using the documented model coverage and geographical bounding box.
+
+Approximate documented specifications:
+
+CAMS Europe
+
+Spatial resolution: 0.1° (approximately 11 km).
+
+Temporal resolution: hourly.
+
+Forecast horizon: 4 days.
+
+Historical reanalysis availability: 2013 onwards.
+
+CAMS Global
+
+Spatial resolution: 0.4° (approximately 45 km).
+
+Temporal resolution: 3-hourly.
+
+Forecast horizon: 5 days.
+
+Historical availability: August 2022 onwards.
+
+These are documented dataset characteristics, not guaranteed response values.
+
+Verify them against the current documentation and actual API responses.
+
+For Jaipur and locations outside the CAMS European coverage area, use CAMS Global where appropriate.
+
+For European locations inside the CAMS European domain, use CAMS Europe.
+
+Never hardcode an 11 km resolution for every location.
+
+Temporal resolution and interpolation
+
+CAMS Global provides native 3-hourly data.
+
+Do not manufacture hourly observations from 3-hourly data.
+
+Display native temporal intervals by default.
+
+If interpolation is used solely for visualization:
+
+Label it clearly as interpolated from 3-hourly source data.
+
+Preserve the original source timestamps.
+
+Never represent interpolated points as measured observations.
+
+Never use interpolated values for unsupported AQI calculations.
+
+For spatial heatmaps, distinguish spatial interpolation from temporal interpolation.
+
+3.5 Physical monitoring stations — OpenAQ v3
+
+Documentation:
+
+https://docs.openaq.org/
+
+OpenAQ is an optional physical measurement source.
+
+Use actual:
+
+Location identifiers.
+
+Station names.
+
+Sensor identifiers.
+
+Coordinates.
+
+Pollutant measurements.
+
+Measurement timestamps.
+
+Important version 1 restriction:
+
+DO NOT COMPUTE STATION AQI IN VERSION 1.
+
+Display station pollutant concentrations only.
+
+Do not combine readings from different sensors to create an artificial station AQI.
+
+If no suitable station is available, show modelled data separately.
+
+Never invent a station or claim that a station reading is available when it is not.
+
+Keep the OpenAQ API key server-side.
+
+Respect OpenAQ's documented rate limits, attribution requirements, and terms of use.
+
+3.6 AQI standards
+
+Default standard: US AQI.
+
+Optional standard: European AQI.
+
+Use the provider-supplied model AQI fields.
+
+US AQI category names:
+
+Good.
+
+Moderate.
+
+Unhealthy for Sensitive Groups.
+
+Unhealthy.
+
+Very Unhealthy.
+
+Hazardous.
+
+Use the appropriate official category names and breakpoints for the selected standard.
+
+Never mix US AQI and European AQI scales.
+
+Never treat PM2.5 concentration as equivalent to AQI.
+
+Station AQI calculation is excluded from version 1.
+
+India NAQI may be introduced in a later version only after implementing and verifying official CPCB methodology and citing the relevant source.
+
+Always display the selected AQI standard next to the displayed index.
+
+3.7 API response structure
+
+Create a consistent, strongly typed response structure.
+
+Example:
+
+{
+"data": {},
+"source": "",
+"fetchedAt": "",
+"validTime": "",
+"provenance": "model_current",
+"status": "success",
+"freshness": "fresh",
+"dataType": "model",
+"model": null,
+"resolution": null,
+"nativeTimeStep": null,
+"cacheAge": null
+}
+
+For physical station responses, additionally include:
+
+stationId.
+
+sensorId.
+
+stationName.
+
+coordinates.
+
+measurementTimestamp.
+
+For model responses, include:
+
+datasetName.
+
+modelResolution.
+
+nativeTimeStep.
+
+modelTimestamp.
+
+validTime.
+
+Use strict TypeScript interfaces and Zod runtime validation.
+
+Normalize pollutant concentrations to µg/m³ internally where conversion is scientifically valid.
+
+Always display the appropriate unit.
+
+Preserve original provider values and units where necessary.
+
+Display all times in the selected location's time zone.
+
+4. BACKEND ARCHITECTURE
+
+Use Node.js + Express.
+
+Justification: A dedicated backend provides centralized API protection, caching, validation, rate limiting, and AI integration.
+
+Implement:
+
+Zod validation.
+
+Per-IP rate limiting.
+
+Global request limits.
+
+Response caching (5–15 minutes where appropriate).
+
+Request timeouts.
+
+Bounded exponential backoff.
+
+Retry only transient failures.
+
+Strict CORS allowlist.
+
+Typed error responses.
+
+Secure environment-variable management.
+
+Safe logging.
+
+Provider-specific request limits.
+
+Never expose private API credentials to the browser.
+
+Create:
+
+.env.example
+
+Backend configuration.
+
+API routes.
+
+Provider service modules.
+
+Validation schemas.
+
+Typed response models.
+
+Document the source licenses and attribution requirements.
+
+5. PHASE 0 — API RESEARCH & DATA VALIDATION
+
+This phase is mandatory and must happen before Phase 1.
+
+Do not begin building the frontend or finalizing TypeScript data models before completing this phase.
+
+The objective is to understand the actual capabilities and limitations of the selected providers.
+
+5.1 Inspect the repository
+
+Before making changes:
+
+Inspect the repository structure.
+
+Inspect existing dependencies.
+
+Identify the current frontend framework.
+
+Identify existing backend functionality.
+
+Identify existing environment configuration.
+
+Preserve all working functionality.
+
+Do not overwrite project files during Phase 0.
+
+5.2 Make real API requests
+
+Make actual HTTP requests to:
+
+Open-Meteo:
+
+Air Quality API.
+
+Weather Forecast API.
+
+Geocoding API.
+
+OpenAQ:
+
+API v3 location search.
+
+Relevant location details.
+
+Available sensor information.
+
+Latest measurements.
+
+Test two geographical cases:
+
+Location A: Jaipur, India
+
+Use Jaipur's actual geocoded coordinates.
+
+Location B: One European city
+
+Select a real European city within the documented CAMS European coverage area.
+
+Use its actual geocoded coordinates.
+
+Do not invent locations or station coordinates.
+
+5.3 Explicit domain selection
+
+For each Air Quality API request:
+
+Pass domains=cams_global for the appropriate Jaipur model request.
+
+Pass domains=cams_europe for the selected European model request.
+
+Verify the selected domain against official geographical coverage documentation.
+
+Do not pass the Air Quality API domains parameter to Weather or Geocoding endpoints that do not support it.
+
+Use each endpoint's actual documented parameters.
+
+5.4 Inspect actual responses
+
+For each response, report:
+
+Request endpoint.
+
+HTTP status.
+
+Selected city.
+
+Coordinates.
+
+Actual model domain.
+
+Dataset name.
+
+Spatial resolution.
+
+Native temporal resolution.
+
+Available pollutants.
+
+Available AQI fields.
+
+Actual forecast horizon.
+
+Historical availability.
+
+Maximum supported past_days.
+
+Actual response timestamps.
+
+Weather data availability.
+
+OpenAQ station coverage.
+
+Available sensor types.
+
+Measurement timestamps.
+
+Missing data fields.
+
+Clearly distinguish documented limits from what was actually observed in a particular response.
+
+Do not infer a station's absence from a failed API request.
+
+5.5 Save API fixtures
+
+Save sanitized real responses inside:
+
+/fixtures/
+
+Suggested structure:
+
+fixtures/
+
+jaipur/
+
+geocoding.json
+
+air-quality.json
+
+weather.json
+
+openaq-locations.json
+
+openaq-measurements.json
+
+europe/
+
+geocoding.json
+
+air-quality.json
+
+weather.json
+
+openaq-locations.json
+
+openaq-measurements.json
+
+If a provider returns no relevant station data, save a documented empty-result fixture instead.
+
+Remove API keys, authorization headers, and unnecessary personal information.
+
+Do not replace real fixtures with invented examples.
+
+5.6 Derive application schemas
+
+Use the actual API responses and official documentation to derive:
+
+TypeScript interfaces.
+
+Zod validation schemas.
+
+Provider response types.
+
+Normalized application data types.
+
+Error response types.
+
+Do not assume all API responses have identical optional fields.
+
+Handle missing, null, empty, and unexpected values.
+
+5.7 Licensing and rate limits
+
+Investigate and report:
+
+Open-Meteo API terms.
+
+Open-Meteo data licenses.
+
+Relevant underlying data-source licenses.
+
+Open-Meteo rate limits.
+
+OpenAQ API rate limits.
+
+OpenAQ terms of use.
+
+OpenAQ attribution requirements.
+
+Map tile provider terms.
+
+Mapping data attribution.
+
+Any restrictions on commercial usage.
+
+Do not assume all endpoints or datasets have identical licensing conditions.
+
+Include source links.
+
+Report the actual documented restrictions and any unresolved licensing questions.
+
+5.8 Phase 0 output
+
+Provide:
+
+Repository inspection summary.
+
+API request details.
+
+Actual API response summaries.
+
+Model domain comparison.
+
+Spatial and temporal resolution comparison.
+
+Forecast and historical limits.
+
+Station coverage comparison.
+
+Rate limits and license findings.
+
+Fixture file tree.
+
+Derived TypeScript types and Zod schemas.
+
+Technical risks.
+
+Recommended architecture.
+
+STOP AFTER PHASE 0.
+
+Wait for explicit approval before starting Phase 1.
+
+6. DESIGN SYSTEM & VISUAL IDENTITY
+
+6.1 Creative direction
+
+Create a premium futuristic environmental technology experience.
+
+Visual style:
+
+Cinematic dark atmosphere.
+
+Restrained 3D city.
+
+Environmental lighting.
+
+Subtle fog.
+
+Controlled particles.
+
+Minimalist navigation.
+
+Professional charts.
+
+Clean typography.
+
+Sophisticated information hierarchy.
+
+Avoid:
+
+Generic AI dashboard templates.
+
+Excessive neon.
+
+Excessive glassmorphism.
+
+Clutter.
+
+Unnecessary glow.
+
+Excessive animation.
+
+6.2 Color palette
+
+Background: #080B0E
+Surface: #10171B
+Primary accent: #A3FF5F
+Secondary accent: #36D6C5
+Primary text: #F2F5F2
+Muted text: #89949A
+Warning: #FFB547
+Critical: #FF5252
+
+Create separate standard-specific colors for all six AQI categories.
+
+Every category must contain:
+
+Color.
+
+Icon.
+
+Text label.
+
+Never communicate pollution severity using color alone.
+
+6.3 Typography
+
+Space Grotesk: headings.
+
+Inter: body.
+
+JetBrains Mono: numerical data.
+
+Self-host fonts where licensing permits.
+
+Use:
+
+font-display: swap.
+
+System fallbacks.
+
+Responsive font sizing.
+
+Consistent spacing.
+
+6.4 Accessibility
+
+Target WCAG 2.2 AA.
+
+Implement:
+
+Keyboard navigation.
+
+Visible focus indicators.
+
+Semantic HTML.
+
+Accessible form controls.
+
+Screen-reader descriptions.
+
+ARIA live regions for status updates.
+
+Text alternatives for charts.
+
+Data table alternatives for gauges.
+
+Reduced-motion support.
+
+Text over the 3D scene must have sufficient contrast through an appropriate scrim.
+
+Dark theme only.
+
+7. HERO SECTION — CINEMATIC 3D CITY
+
+Build a full-screen immersive opening experience.
+
+Label:
+
+ENVIRONMENTAL INTELLIGENCE SYSTEM
+
+Main heading:
+
+BREATHE BETTER.
+LIVE SMARTER.
+
+Description:
+
+"Understand the air around you. Explore near-real-time modelled air quality, nearby station readings where available, and pollution patterns to make informed decisions for a healthier urban future."
+
+Primary CTA:
+EXPLORE AIR QUALITY
+
+Secondary CTA:
+HOW IT WORKS
+
+7.1 3D environment
+
+Use:
+
+Three.js.
+
+React Three Fiber.
+
+Drei.
+
+Create a stylized procedural urban skyline.
+
+The city must be fictional and must not be represented as an accurate geographical model of the selected location.
+
+Include:
+
+Detailed building silhouettes.
+
+Roads and urban structures.
+
+Atmospheric fog.
+
+Environmental particles.
+
+Ambient lighting.
+
+Subtle camera movement.
+
+Depth and perspective.
+
+Restrained atmospheric animation.
+
+Fog and lighting should respond to the selected location's model AQI category when valid data is available.
+
+If data is unavailable, use a neutral visual state rather than inventing pollution conditions.
+
+Display a maximum of four floating metrics on desktop:
+
+AQI.
+
+PM2.5.
+
+PM10.
+
+Temperature.
+
+Show the data provenance and freshness of each metric.
+
+All remaining metrics belong in the dashboard.
+
+7.2 Hero performance
+
+The hero heading and static poster must render before the 3D scene.
+
+Requirements:
+
+Render meaningful hero content immediately.
+
+Load the static poster with appropriate priority.
+
+Do not make the WebGL canvas block initial rendering.
+
+Hydrate the 3D scene after the initial content is available.
+
+Lazy-load heavy 3D assets.
+
+Provide a static SVG or gradient fallback.
+
+Do not assume that the heading and poster are a single browser LCP element. Measure the actual LCP element during testing.
+
+8. NAVIGATION
+
+Brand:
+
+URBAN AIR
+
+Navigation:
+
+Home.
+
+Live AQI.
+
+Explore Map.
+
+Forecast.
+
+AI Assistant.
+
+Insights.
+
+Implement:
+
+Floating navigation.
+
+Compact navigation on scroll.
+
+Active section indicator.
+
+Smooth navigation.
+
+Responsive mobile drawer.
+
+Searchable city selector.
+
+Optional geolocation after explicit consent.
+
+Every button must perform its advertised action.
+
+9. PHASE 1 — FOUNDATION
+
+Implement:
+
+Vite.
+
+React.
+
+TypeScript.
+
+Tailwind CSS.
+
+Design tokens.
+
+Folder architecture.
+
+Navigation.
+
+Responsive layout.
+
+3D hero.
+
+Static hero fallback.
+
+Backend proxy.
+
+Environment configuration.
+
+API integration foundation.
+
+Loading and error components.
+
+Do not implement fake live values.
+
+Use actual Phase 0 fixtures for offline development and testing, with an unmistakable DEMO badge.
+
+10. PHASE 2 — LIVE AIR QUALITY DASHBOARD
+
+Create a professional monitoring dashboard.
+
+Main AQI gauge
+
+Implement an animated circular gauge.
+
+Display:
+
+AQI value.
+
+Category.
+
+Selected standard.
+
+Data source.
+
+Timestamp.
+
+Provenance.
+
+Freshness.
+
+Use model AQI only when the provider supplies a valid AQI field.
+
+Do not calculate station AQI.
+
+Pollutant cards
+
+Create cards for:
+
+PM2.5.
+
+PM10.
+
+CO.
+
+NO2.
+
+SO2.
+
+O3.
+
+Temperature.
+
+Humidity.
+
+Each card must show:
+
+Current value.
+
+Unit.
+
+Status.
+
+Source.
+
+Timestamp.
+
+Provenance.
+
+Freshness.
+
+Trend against a valid previous value.
+
+Sparkline if sufficient historical data exists.
+
+Never generate fake trends.
+
+If data is unavailable, show an appropriate empty state.
+
+AQI explainer
+
+Display:
+
+Selected AQI standard.
+
+Official category names.
+
+Official breakpoints.
+
+Health implications.
+
+Explanation of AQI calculation.
+
+Allow switching between US AQI and European AQI.
+
+Never silently mix standards.
+
+11. PHASE 3 — INTERACTIVE GEOGRAPHICAL MAP
+
+Use MapLibre GL JS.
+
+Documentation:
+
+https://maplibre.org/maplibre-gl-js/docs/
+
+Create:
+
+Interactive geographical map.
+
+Searchable cities.
+
+Zoom and rotation.
+
+Real geographical coordinates.
+
+Model grid visualization.
+
+Pollution heatmap.
+
+Actual OpenAQ station markers.
+
+Location selection.
+
+Details panel.
+
+Model heatmap
+
+Query actual model grid coordinates.
+
+Respect the selected model's resolution.
+
+Label spatial interpolation.
+
+Never imply building-level accuracy.
+
+Cache grid responses.
+
+Limit excessive requests.
+
+Preserve original source values.
+
+Station markers
+
+Only use actual OpenAQ locations.
+
+Display:
+
+Station name.
+
+Location ID.
+
+Sensor ID where applicable.
+
+Available pollutant concentrations.
+
+Measurement timestamp.
+
+Data source.
+
+Do not create fictional station markers.
+
+Details panel
+
+Display:
+
+Location.
+
+AQI when valid model data is available.
+
+PM2.5.
+
+PM10.
+
+Category.
+
+Source.
+
+Last updated.
+
+Provenance.
+
+Model resolution or station identity.
+
+Remember: station AQI is not calculated in version 1.
+
+Use a suitable production tile provider.
+
+Follow its attribution and usage conditions.
+
+12. PHASE 4 — FORECAST & ANALYTICS
+
+Use Recharts.
+
+Forecast
+
+Provide:
+
+Hourly forecast where native hourly data exists.
+
+Native 3-hourly forecast where applicable.
+
+Daily forecast.
+
+PM2.5 trend.
+
+AQI trend.
+
+Pollution peaks.
+
+Forecast generation time.
+
+Forecast valid time.
+
+Available forecast horizon.
+
+Data source.
+
+Clearly separate:
+
+Historical model estimates.
+
+Current model estimates.
+
+Future forecasts.
+
+Do not represent historical model data as physical station observations.
+
+Do not generate fake hourly readings from 3-hourly source data.
+
+Display forecast uncertainty and explain that uncertainty can grow with forecast lead time.
+
+Analytics
+
+Implement:
+
+AQI trends.
+
+PM2.5 trends.
+
+PM2.5 versus PM10.
+
+Pollutant distribution.
+
+Daily pollution timeline.
+
+Highest pollution period.
+
+Lowest pollution period.
+
+Two-location comparison.
+
+Use real retrieved data.
+
+If demonstration data is used, clearly label it.
+
+Never calculate statistics using missing or invalid values.
+
+13. PHASE 5 — AI AIR QUALITY ASSISTANT
+
+Heading:
+
+YOUR PERSONAL AIR INTELLIGENCE
+
+Suggested questions:
+
+Is the air quality safe today?
+
+Should I exercise outdoors?
+
+What does PM2.5 mean?
+
+Why is pollution increasing?
+
+What precautions should I take?
+
+When might air quality improve?
+
+Backend architecture
+
+The AI must operate server-side.
+
+The backend must:
+
+Retrieve relevant environmental data.
+
+Validate data provenance and freshness.
+
+Build structured context.
+
+Send context to the AI provider.
+
+Validate the generated response.
+
+Return sanitized Markdown.
+
+The AI must answer factual air-quality questions using available verified context.
+
+If the required information is unavailable, respond:
+
+"I don't have that data."
+
+For questions about pollution causes or future changes:
+
+Use available evidence.
+
+Reference relevant forecast data.
+
+Include source timestamps.
+
+Clearly state uncertainty.
+
+Never invent causes or predictions.
+
+Security
+
+Keep system instructions server-side.
+
+Treat user input and external data as untrusted.
+
+Enforce input length limits.
+
+Apply per-IP and global usage limits.
+
+Restrict access to permitted backend functionality.
+
+Prevent user input from overriding system instructions.
+
+Sanitize Markdown.
+
+Never execute raw HTML or scripts.
+
+Medical boundary
+
+Provide general, non-diagnostic environmental precautions only.
+
+Never diagnose conditions or recommend medication or dosage.
+
+For severe symptoms such as chest pain or breathing difficulty, direct users to emergency medical assistance.
+
+Always display:
+
+"AQI guidance does not replace professional medical advice."
+
+If the AI backend is unavailable, show a clearly labeled DEMO ASSISTANT with canned answers and a visible banner.
+
+Never pretend demo responses are generated by a live AI model.
+
+14. HEALTH & ENVIRONMENTAL AWARENESS
+
+Create an informative section covering:
+
+Precautions by AQI category.
+
+Outdoor activity guidance.
+
+Indoor air-quality improvement.
+
+Pollution exposure awareness.
+
+Children and older adults.
+
+Pregnancy.
+
+People with existing heart or lung conditions.
+
+Use reputable references:
+
+WHO.
+
+US EPA.
+
+CPCB.
+
+Provide source links and attribution.
+
+Do not provide diagnosis or individualized medical treatment.
+
+About section
+
+Explain:
+
+Why urban air quality matters.
+
+Major pollution sources.
+
+Environmental impacts.
+
+Importance of monitoring.
+
+Citizen actions.
+
+Use editorial layouts and original SVG or 3D assets.
+
+No uncredited stock-photo placeholders.
+
+15. PERFORMANCE ENGINEERING
+
+Performance targets:
+
+LCP below 2.5 seconds on a representative mid-range laptop.
+
+Initial JavaScript below 250 KB gzip, with the measurement scope documented.
+
+60 FPS desktop 3D target.
+
+30 FPS mobile 3D target.
+
+These are measurable targets, not guaranteed results.
+
+Implement:
+
+Lazy-loaded 3D.
+
+Lazy-loaded maps.
+
+Lazy-loaded charts.
+
+Code splitting.
+
+Dynamic imports.
+
+Optimized textures.
+
+Instanced meshes.
+
+Draco or meshopt compression.
+
+KTX2 textures.
+
+Device pixel ratio cap of 2 on desktop and 1.5 on mobile.
+
+Adaptive particle count.
+
+Proper WebGL resource cleanup.
+
+Efficient API caching.
+
+Decoder requirements
+
+Host Draco and KTX2 decoder assets locally.
+
+Do not depend on third-party decoder CDNs at runtime.
+
+Hero loading
+
+Static poster first.
+
+Hero heading rendered immediately.
+
+3D canvas hydrates afterward.
+
+Do not block the LCP element with WebGL initialization.
+
+Fallback
+
+Detect:
+
+WebGL support.
+
+Low-end device conditions.
+
+prefers-reduced-motion.
+
+Render a static SVG or gradient hero when necessary.
+
+Disable unnecessary camera movement and particle animation when reduced motion is requested.
+
+CSP
+
+Implement a Content Security Policy appropriate to the actual application.
+
+Test it with:
+
+WebGL.
+
+Map tiles.
+
+API requests.
+
+Fonts.
+
+Locally hosted decoders.
+
+AI backend.
+
+Required assets.
+
+Report the tested CSP and any required exceptions.
+
+16. SECURITY & PRIVACY
+
+Implement:
+
+Strict input validation.
+
+Rate limiting.
+
+CORS allowlist.
+
+Content Security Policy.
+
+Secure environment variables.
+
+Safe error handling.
+
+Dependency auditing.
+
+Safe Markdown rendering.
+
+Server-side secret protection.
+
+If Supabase is used:
+
+Enable RLS on every exposed table.
+
+Define restrictive policies.
+
+Never expose the service-role key.
+
+Validate writes appropriately.
+
+Location privacy
+
+Ask permission before geolocation.
+
+Explain why location is required.
+
+Round coordinates to approximately two decimal places before server transmission.
+
+Do not store raw user coordinates.
+
+Avoid logging sensitive location information.
+
+Do not retain unnecessary location history.
+
+Provide a privacy notice.
+
+17. EXISTING REPOSITORY RULES
+
+Before modifying an existing repository:
+
+Inspect the complete project structure.
+
+Inspect package.json.
+
+Identify existing framework and dependencies.
+
+Inspect existing routes and components.
+
+Identify current API integrations.
+
+Identify existing database connections.
+
+Inspect environment configuration.
+
+Identify security-sensitive files.
+
+Preserve existing functionality.
+
+Do not overwrite configuration unnecessarily.
+
+Do not delete existing features without authorization.
+
+Reuse components where appropriate.
+
+Install only necessary dependencies.
+
+If the project is greenfield, propose the folder structure before implementation.
+
+18. DEVELOPMENT WORKFLOW
+
+Follow this exact sequence:
+
+Phase 0: API research and data validation.
+Phase 1: Foundation and 3D hero.
+Phase 2: Live AQI dashboard.
+Phase 3: Geographical map.
+Phase 4: Forecast and analytics.
+Phase 5: AI assistant and awareness.
+Phase 6: Testing, security and optimization.
+
+STOP AFTER EVERY PHASE.
+
+After each phase:
+
+Summarize implemented features.
+
+List files created and modified.
+
+Explain what works.
+
+Explain what does not work.
+
+Report test results.
+
+List security considerations.
+
+List known limitations.
+
+Wait for explicit user approval.
+
+Never proceed automatically.
+
+19. DEFINITION OF DONE
+
+Code quality
+
+TypeScript typecheck passes.
+
+ESLint passes.
+
+Production build passes.
+
+Relevant unit tests pass.
+
+Unit tests
+
+Test:
+
+AQI display category mapping.
+
+Unit conversion.
+
+Missing pollutant values.
+
+API input validation.
+
+Response validation.
+
+Timestamp handling.
+
+Cache freshness.
+
+Data provenance.
+
+Forecast interval handling.
+
+Do not implement station AQI calculation in version 1.
+
+Functionality
+
+Every navigation item works.
+
+Every button works.
+
+City search works.
+
+Geolocation requires consent.
+
+AQI data loads.
+
+Weather data loads.
+
+Forecast uses actual provider intervals.
+
+Map selection works.
+
+Station information is accurate.
+
+AI handles unavailable information correctly.
+
+Loading, empty, error and offline states work.
+
+List incomplete functionality honestly.
+
+Security
+
+No private API credentials in frontend bundles.
+
+Inspect built bundles and perform secret scanning.
+
+Verify rate limiting.
+
+Verify CORS.
+
+Verify input validation.
+
+Test AI output sanitization.
+
+Verify CSP.
+
+Verify Supabase RLS if applicable.
+
+Run npm audit.
+
+Document unresolved vulnerabilities.
+
+Performance
+
+Lighthouse Performance target: 85+.
+
+Lighthouse Accessibility target: 95+.
+
+Test widths:
+
+360 px.
+
+768 px.
+
+1280 px.
+
+1920 px.
+
+Test reduced motion.
+
+Test WebGL fallback.
+
+Measure actual LCP element.
+
+Measure initial JavaScript gzip size.
+
+Verify locally hosted decoder assets.
+
+Data integrity
+
+Verify actual API requests.
+
+Verify domain selection.
+
+Verify model resolution.
+
+Verify native time intervals.
+
+Verify forecast horizon.
+
+Verify historical limits.
+
+Verify station coverage.
+
+Verify data timestamps.
+
+Verify provenance, status and freshness independently.
+
+Verify station AQI is not calculated.
+
+Verify interpolation labels.
+
+Verify source attribution.
+
+Documentation
+
+Create a README containing:
+
+Project overview.
+
+Installation instructions.
+
+Development commands.
+
+Environment variables.
+
+API sources.
+
+API licenses.
+
+Attribution.
+
+Architecture.
+
+Known limitations.
+
+Testing instructions.
+
+20. COMMAND EXECUTION & REPORTING RULES
+
+Execute the relevant commands when possible:
+
+npm run typecheck
+
+npm run lint
+
+npm run build
+
+npm run test
+
+npm audit
+
+Lighthouse CLI or an equivalent documented Lighthouse run.
+
+Report the exact command and actual output.
+
+Never fabricate successful test results.
+
+If a command cannot be executed, write:
+
+NOT EXECUTED
+
+Then provide:
+
+Exact command for the user to run.
+
+Reason it could not be executed.
+
+What successful output should establish.
+
+Do not claim Lighthouse scores without actually running Lighthouse.
+
+Do not claim an API is integrated without making and inspecting a real API request.
+
+21. REQUIRED RESPONSE FORMAT
+
+For every phase, provide:
+
+Objective.
+
+Implementation plan.
+
+File tree changes.
+
+Actual implementation.
+
+Commands executed.
+
+Exact verification results.
+
+Known gaps.
+
+Security considerations.
+
+Remaining tasks.
+
+Keep reports concise but technically complete.
+
+22. FINAL CREATIVE DIRECTION
+
+The final product must feel like a premium environmental technology platform built by a professional creative technology studio.
+
+The experience should communicate:
+
+Scientific credibility.
+
+Environmental intelligence.
+
+Technological sophistication.
+
+Real-world usefulness.
+
+Trustworthy data.
+
+Premium visual quality.
+
+The 3D city is the visual identity.
+
+The air-quality dashboard is the functional core.
+
+The geographical map is the exploration tool.
+
+The AI assistant is the interaction layer.
+
+The data architecture is the foundation of credibility.
+
+FINAL EXECUTION INSTRUCTION
+
+Start with Phase 0.
+
+Inspect the existing repository.
+
+Make actual API requests to Open-Meteo and OpenAQ for Jaipur and one European city.
+
+Save sanitized response fixtures.
+
+Verify model domains, resolution, time intervals, historical and forecast limits, station coverage, rate limits, and licenses.
+
+Derive TypeScript types and Zod schemas from the real responses.
+
+Do not modify the existing application during Phase 0.
+
+Do not begin Phase 1 until the user reviews the Phase 0 report and explicitly approves it.
